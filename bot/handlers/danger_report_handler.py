@@ -14,8 +14,6 @@ from telegram import Update
 from telegram.ext import ContextTypes
 
 from bot.base.base_handler import BaseHandler
-from bot.interfaces import IStateManager, IKeyboardFactory
-from bot.services.danger_report_service import DangerReportService
 from bot.models.user_state import DangerReportData
 
 ATTACH_HINT = "Прикрепите фото или видео к следующему сообщению"
@@ -23,12 +21,6 @@ ATTACH_HINT = "Прикрепите фото или видео к следующ
 
 class DangerReportHandler(BaseHandler):
     """Обработчик сообщений об опасности"""
-
-    def __init__(self, logger, state_manager: IStateManager,
-                 keyboard_factory: IKeyboardFactory, danger_service: DangerReportService):
-        super().__init__(logger, state_manager)
-        self.keyboard_factory = keyboard_factory
-        self.danger_service = danger_service
 
     async def handle(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """Точка входа как команда: старт потока или продолжение диалога."""
@@ -175,8 +167,8 @@ class DangerReportHandler(BaseHandler):
             location=data['location'],
             media_files=data.get('media_files', []),
         )
-        await self.danger_service.save_incident(update, context, danger_data)
-        await self.danger_service.send_to_admin(update, context, danger_data)
+        await self.service.save_incident(update, context, danger_data)
+        await self.service.send_to_admin(update, context, danger_data)
         await update.message.reply_text(
             "✅ **Сообщение отправлено!**\n\n"
             "Ваше сообщение об опасности передано службе безопасности.\n"
@@ -198,7 +190,7 @@ class DangerReportHandler(BaseHandler):
             )
             return
         file_id, file_size, file_type = media
-        if not self.danger_service.validate_media_file(file_size, file_type):
+        if not self.service.validate_media_file(file_size, file_type):
             max_mb = "фото: 20 МБ" if file_type == 'photo' else "видео: 300 МБ"
             await update.message.reply_text(
                 f"❌ Файл слишком большой. Максимальный размер {max_mb}",

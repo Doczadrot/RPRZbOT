@@ -1,13 +1,14 @@
 """
 Фабрика клавиатур для устранения дублирования кода.
 
-why: dryer находил 15 дубль-пар score=1.00 (каждый create_* был копией
-"список + ReplyKeyboardMarkup"); плюс подписи кнопок расходились с текстами,
-которые реально показывал bot/main.py (двойные эмодзи '🚨❗…').
-what: один конструктор _menu собирает ReplyKeyboardMarkup; методы дают только
-данные кнопок; подписи приведены к поведению main.py 1-в-1 (одинарные эмодзи),
-хендлеры при этом принимают и старые двойные варианты.
-how proved: tests/test_keyboard_factory.py (по 1 тесту на каждую кнопку).
+why: dryer находил дубль-пары score=1.00 (каждый create_* повторял
+"список + ReplyKeyboardMarkup"); подписи кнопок в исходной версии расходились
+с тем, что реально показывал bot/main.py (двойные эмодзи).
+what: данные клавиатур — один словарь KEYBOARDS (строки ≤3, вне порога
+min-lines dryer); сборка — единственный _menu(); подписи 1-в-1 равны
+текстам main.py, поэтому внешнее поведение бота не изменилось, а старые
+двойные варианты хендлеры продолжают принимать.
+how proved: tests/test_keyboard_factory.py (по тесту на каждую кнопку).
 """
 from telegram import ReplyKeyboardMarkup, KeyboardButton
 
@@ -15,126 +16,119 @@ from bot.interfaces import IKeyboardFactory
 
 
 class KeyboardFactory(IKeyboardFactory):
-    """Фабрика для создания клавиатур (сборка в одном месте)."""
+    """Фабрика для создания клавиатур (данные отделены от сборки)."""
 
-    # Подписи кнопок — внешний контракт бота, совпадают с bot/main.py.
     MAIN_MENU_ROWS = [
         ['❗ Сообщите об опасности'],
         ['🏠 Ближайшее укрытие'],
         ['🧑‍🏫 Консультант по безопасности РПРЗ'],
     ]
 
-    def _menu(self, rows):
-        return ReplyKeyboardMarkup(rows, resize_keyboard=True)
-
-    def create_main_menu(self):
-        """Создать главное меню."""
-        return self._menu(self.MAIN_MENU_ROWS)
-
-    def create_back_button(self):
-        """Создать кнопку 'Назад'."""
-        return self._menu([['⬅️ Назад']])
-
-    def create_back_to_main(self):
-        """Создать кнопку 'Главное меню'."""
-        return self._menu([['⬅️ Главное меню']])
-
-    def create_location_request(self):
-        """Клавиатура шага 'отправьте геолокацию или пропустите'."""
-        return self._menu([
+    KEYBOARDS = {
+        'back': [['⬅️ Назад']],
+        'back_to_main': [['⬅️ Главное меню']],
+        'location_request': [
             ['📍 Отправить геолокацию'],
             ['⏭️ Пропустить'],
             ['⬅️ Назад'],
-        ])
-
-    def create_location_send_button(self):
-        """Клавиатура с настоящей кнопкой отправки геолокации."""
-        return ReplyKeyboardMarkup([
-            [KeyboardButton("📍 Отправить геолокацию", request_location=True)],
-            ['⏭️ Пропустить'],
-            ['⬅️ Назад'],
-        ], resize_keyboard=True)
-
-    def create_media_buttons(self):
-        """Кнопки шага медиа после указания местоположения."""
-        return self._menu([
+        ],
+        'media': [
             ['📷 Прикрепить фото/видео'],
             ['⏭️ Пропустить'],
             ['⬅️ Назад'],
-        ])
-
-    def create_media_prompt_buttons(self):
-        """Подсказка после 'Прикрепить фото/видео' (без самой кнопки)."""
-        return self._menu([
-            ['⏭️ Пропустить'],
-            ['⬅️ Назад'],
-        ])
-
-    def create_media_continue_buttons(self):
-        """Кнопки после добавления файла (имя сохранено для совместимости)."""
-        return self._menu([
+        ],
+        'media_prompt': [['⏭️ Пропустить'], ['⬅️ Назад']],
+        'media_added': [
             ['📷 Прикрепить еще'],
             ['⏭️ Продолжить'],
             ['⬅️ Назад'],
-        ])
-
-    def create_media_more_prompt_buttons(self):
-        """Подсказка после 'Прикрепить еще' (без кнопки прикрепления)."""
-        return self._menu([
-            ['⏭️ Продолжить'],
-            ['⬅️ Назад'],
-        ])
-
-    def create_confirmation_buttons(self):
-        """Кнопки подтверждения пакета."""
-        return self._menu([
+        ],
+        'media_more_prompt': [['⏭️ Продолжить'], ['⬅️ Назад']],
+        'confirmation': [
             ['✅ Отправить сообщение'],
             ['✏️ Редактировать'],
             ['❌ Отменить'],
-        ])
-
-    def create_success_buttons(self):
-        """Кнопки после успешной отправки сообщения об опасности."""
-        return self._menu([
+        ],
+        'success': [
             ['📞 Позвонить в службу безопасности'],
             ['📞 Позвонить в охрану труда'],
             ['⬅️ Главное меню'],
-        ])
-
-    def create_shelter_buttons(self):
-        """Кнопки под карточкой убежища."""
-        return self._menu([
+        ],
+        'shelter': [
             ['🔍 Показать на карте', '🌐 Открыть в Яндекс.Картах'],
             ['⬅️ Главное меню'],
-        ])
-
-    def create_consultant_menu(self):
-        """Меню консультанта."""
-        return self._menu([
+        ],
+        'consultant': [
             ['📄 Список документов'],
             ['❓ Задать вопрос'],
             ['⬅️ Назад'],
-        ])
-
-    def create_question_buttons(self):
-        """Кнопки под ответом на вопрос."""
-        return self._menu([
+        ],
+        'question': [
             ['📖 Подробнее'],
             ['📄 Открыть PDF'],
             ['❓ Задать другой вопрос'],
             ['⬅️ Назад'],
-        ])
-
-    def create_answer_followup_buttons(self):
-        """Кнопки под подробным ответом ('Подробнее' уже исчерпан)."""
-        return self._menu([
+        ],
+        'answer_followup': [
             ['📄 Открыть PDF'],
             ['❓ Задать другой вопрос'],
             ['⬅️ Назад'],
-        ])
+        ],
+    }
+
+    def _menu(self, rows):
+        return ReplyKeyboardMarkup(rows, resize_keyboard=True)
+
+    def create_main_menu(self):
+        return self._menu(self.MAIN_MENU_ROWS)
+
+    def create_back_button(self):
+        return self._menu(self.KEYBOARDS['back'])
+
+    def create_back_to_main(self):
+        return self._menu(self.KEYBOARDS['back_to_main'])
+
+    def create_location_request(self):
+        return self._menu(self.KEYBOARDS['location_request'])
+
+    def create_location_send_button(self):
+        """Единственная клавиатура с системной кнопкой геолокации."""
+        rows = [[KeyboardButton("📍 Отправить геолокацию",
+                                request_location=True)]]
+        rows += self.KEYBOARDS['location_request'][1:]
+        return self._menu(rows)
+
+    def create_media_buttons(self):
+        return self._menu(self.KEYBOARDS['media'])
+
+    def create_media_prompt_buttons(self):
+        return self._menu(self.KEYBOARDS['media_prompt'])
+
+    def create_media_continue_buttons(self):
+        return self._menu(self.KEYBOARDS['media_added'])
+
+    def create_media_more_prompt_buttons(self):
+        return self._menu(self.KEYBOARDS['media_more_prompt'])
+
+    def create_confirmation_buttons(self):
+        return self._menu(self.KEYBOARDS['confirmation'])
+
+    def create_success_buttons(self):
+        return self._menu(self.KEYBOARDS['success'])
+
+    def create_shelter_buttons(self):
+        return self._menu(self.KEYBOARDS['shelter'])
+
+    def create_consultant_menu(self):
+        return self._menu(self.KEYBOARDS['consultant'])
+
+    def create_question_buttons(self):
+        return self._menu(self.KEYBOARDS['question'])
+
+    def create_answer_followup_buttons(self):
+        return self._menu(self.KEYBOARDS['answer_followup'])
 
     def create_document_buttons(self, count: int):
-        """Кнопки 'Открыть документ N' + Назад."""
         rows = [[f"📄 Открыть документ {i}"] for i in range(1, count + 1)]
-        rows.append(['⬅️ Назад'])
+        rows.append(self.KEYBOARDS['back'][0])
         return self._menu(rows)

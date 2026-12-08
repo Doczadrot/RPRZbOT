@@ -42,6 +42,7 @@ from bot.services.history_service import HistoryService
 from bot.handlers.danger_report_handler import DangerReportHandler
 from bot.handlers.shelter_handler import ShelterHandler
 from bot.handlers.consultant_handler import ConsultantHandler, DOC_PREFIX
+from bot.utils.messages import send_long_message
 
 SPAM_WARNING = "⚠️ Слишком много сообщений. Подождите минуту и попробуйте снова."
 FALLBACK_HINT = "Пожалуйста, выберите одну из предложенных функций."
@@ -208,24 +209,8 @@ class BotDispatcher:
                 reply_markup=self.keyboard_factory.create_main_menu())
 
     async def _send_long_text(self, update, text: str) -> None:
-        """Отправка длинной истории частями по ≤4000 символов."""
-        if len(text) <= 4000:
-            await update.message.reply_text(
-                text, reply_markup=self.keyboard_factory.create_main_menu(),
-                parse_mode='Markdown')
-            return
-        kb = self.keyboard_factory.create_main_menu()
-        current = ""
-        for part in text.split('\n\n'):
-            if len(current + part) > 4000:
-                await update.message.reply_text(current, reply_markup=kb,
-                                                parse_mode='Markdown')
-                current = part + "\n\n"
-            else:
-                current += part + "\n\n"
-        if current.strip():
-            await update.message.reply_text(current, reply_markup=kb,
-                                            parse_mode='Markdown')
+        await send_long_message(
+            update, text, self.keyboard_factory.create_main_menu())
 
 
 app = BotDispatcher()

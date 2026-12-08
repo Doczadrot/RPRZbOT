@@ -15,11 +15,6 @@ DOC_PREFIX = "📄 Открыть документ "
 class ConsultantHandler(BaseHandler):
     """Консультант по безопасности."""
 
-    def __init__(self, logger, state_manager, keyboard_factory, consultant_service):
-        super().__init__(logger, state_manager)
-        self.keyboard_factory = keyboard_factory
-        self.consultant_service = consultant_service
-
     async def start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """Кнопка '🧑‍🏫 Консультант': лог + меню консультанта."""
         user = update.effective_user
@@ -70,7 +65,7 @@ class ConsultantHandler(BaseHandler):
         return True
 
     async def _documents_list(self, update, context) -> None:
-        documents = self.consultant_service.get_documents()
+        documents = self.service.get_documents()
         kb = self.keyboard_factory
         if not documents:
             await update.message.reply_text(
@@ -101,7 +96,7 @@ class ConsultantHandler(BaseHandler):
                 reply_markup=kb.create_back_button(),
             )
             return True
-        document = self.consultant_service.get_document_by_index(index)
+        document = self.service.get_document_by_index(index)
         if document is None:
             await update.message.reply_text(
                 "❌ Документ не найден.",
@@ -142,9 +137,9 @@ class ConsultantHandler(BaseHandler):
         user_state = self.state_manager.get_user_state(user_id)
         user_state['data']['question'] = text
         user_state['state'] = 'question_answered'
-        self.consultant_service.log_question(
+        self.service.log_question(
             user_id, update.effective_user.username, text)
-        template = self.consultant_service.get_answer_template(text)
+        template = self.service.get_answer_template(text)
         answer_text = f"❓ **Ваш вопрос:** {text}\n\n"
         answer_text += f"💡 **Ответ:** {template['answer']}\n\n"
         answer_text += f"📚 **Источник:** {template['source']}"
@@ -155,7 +150,7 @@ class ConsultantHandler(BaseHandler):
         )
 
     async def _detailed_answer(self, update, context) -> None:
-        template = self.consultant_service.get_answer_template(
+        template = self.service.get_answer_template(
             self.state_manager.get_user_state(update.effective_user.id)['data'].get('question', ''))
         await update.message.reply_text(
             f"📖 **Подробная информация**\n\n{template['detailed']}",

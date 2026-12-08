@@ -13,11 +13,6 @@ from bot.base.base_handler import BaseHandler
 class ShelterHandler(BaseHandler):
     """Поиск ближайшего укрытия."""
 
-    def __init__(self, logger, state_manager, keyboard_factory, shelter_service):
-        super().__init__(logger, state_manager)
-        self.keyboard_factory = keyboard_factory
-        self.shelter_service = shelter_service
-
     async def start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """Кнопка '🏠 Ближайшее укрытие': лог + шаг геолокации."""
         user = update.effective_user
@@ -89,7 +84,7 @@ class ShelterHandler(BaseHandler):
 
     async def show_shelters(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """Показать первые 3 убежища (фото, если файл есть) и снять состояние."""
-        shelters = self.shelter_service.get_shelters()
+        shelters = self.service.get_shelters()
         kb = self.keyboard_factory
         if not shelters:
             await update.message.reply_text(
