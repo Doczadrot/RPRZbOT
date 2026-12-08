@@ -13,5 +13,5 @@ COPY . .
 RUN mkdir -p logs
 
 # Запускаем бота в webhook режиме (serverless)
-CMD ["python", "bot/main_webhook.py"]
+CMD ["python", "-m", "bot.main_webhook"]
 

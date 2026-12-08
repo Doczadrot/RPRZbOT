@@ -1,2 +1,2 @@
-web: python bot/main_webhook.py
+web: python -m bot.main_webhook
 
