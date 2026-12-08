@@ -19,6 +19,7 @@ from bot.utils.activity_logger import ActivityLogger
 from bot.utils.state_manager import StateManager
 from bot.utils.file_manager import FileManager
 from bot.utils.keyboard_factory import KeyboardFactory
+from bot.utils.messages import send_long_message
 
 # Импорты сервисов
 from bot.services.danger_report_service import DangerReportService
@@ -124,35 +125,9 @@ class BotApplication:
             # Форматируем историю
             history_text = self.history_service.format_activity_history(activities)
             
-            # Разбиваем на части, если сообщение слишком длинное
-            if len(history_text) > 4000:
-                parts = history_text.split('\n\n')
-                current_part = ""
-                
-                for part in parts:
-                    if len(current_part + part) > 4000:
-                        await update.message.reply_text(
-                            current_part,
-                            reply_markup=self.keyboard_factory.create_main_menu(),
-                            parse_mode='Markdown'
-                        )
-                        current_part = part + "\n\n"
-                    else:
-                        current_part += part + "\n\n"
-                
-                if current_part.strip():
-                    await update.message.reply_text(
-                        current_part,
-                        reply_markup=self.keyboard_factory.create_main_menu(),
-                        parse_mode='Markdown'
-                    )
-            else:
-                await update.message.reply_text(
-                    history_text,
-                    reply_markup=self.keyboard_factory.create_main_menu(),
-                    parse_mode='Markdown'
-                )
-                
+            await send_long_message(
+                update, history_text, self.keyboard_factory.create_main_menu())
+
         except Exception as e:
             logger.error(f"Ошибка получения истории пользователя {user_id}: {e}")
             await update.message.reply_text(
@@ -192,45 +167,37 @@ class BotApplication:
         if text in ["🚨❗ Сообщите об опасности", "❗ Сообщите об опасности"]:
             await self.danger_handler.handle(update, context)
         elif text in ["🏠🛡️ Ближайшее укрытие", "🏠 Ближайшее укрытие"]:
-            await self._handle_shelter_finder(update, context)
+            await self._handle_stub_feature(update, context, "shelter")
         elif text in ["🧑‍🏫📚 Консультант по безопасности РПРЗ", "🧑‍🏫 Консультант по безопасности РПРЗ"]:
-            await self._handle_safety_consultant(update, context)
+            await self._handle_stub_feature(update, context, "consultant")
         else:
             await update.message.reply_text(
                 "Пожалуйста, выберите одну из предложенных функций.",
                 reply_markup=self.keyboard_factory.create_main_menu()
             )
     
-    async def _handle_shelter_finder(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-        """Обработчик поиска убежищ (заглушка)"""
-        user_id = update.effective_user.id
-        
-        # Логируем активность
-        self.logger.log_activity(user_id, update.effective_user.username, "shelter_finder_started")
-        
+    # Тексты-заглушки неактивных фич (единый хендлер вместо двух копий, dryer).
+    STUB_FEATURES = {
+        "shelter": ("shelter_finder_started",
+                    "🏠 **Ближайшее укрытие**\n\nФункция поиска убежищ"),
+        "consultant": ("safety_consultant_started",
+                       "🧑‍🏫 **Консультант по безопасности РПРЗ**\n\nФункция консультанта"),
+    }
+
+    async def _handle_stub_feature(self, update: Update,
+                                   context: ContextTypes.DEFAULT_TYPE,
+                                   key: str) -> None:
+        """Заглушка фичи: лог старта + текст 'будет реализована'."""
+        action, header = self.STUB_FEATURES[key]
+        self.logger.log_activity(update.effective_user.id,
+                                 update.effective_user.username, action)
         await update.message.reply_text(
-            "🏠 **Ближайшее укрытие**\n\n"
-            "Функция поиска убежищ будет реализована в следующих версиях.\n"
+            f"{header} будет реализована в следующих версиях.\n"
             "Пока что это заглушка.",
             reply_markup=self.keyboard_factory.create_main_menu(),
             parse_mode='Markdown'
         )
-    
-    async def _handle_safety_consultant(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-        """Обработчик консультанта по безопасности (заглушка)"""
-        user_id = update.effective_user.id
-        
-        # Логируем активность
-        self.logger.log_activity(user_id, update.effective_user.username, "safety_consultant_started")
-        
-        await update.message.reply_text(
-            "🧑‍🏫 **Консультант по безопасности РПРЗ**\n\n"
-            "Функция консультанта будет реализована в следующих версиях.\n"
-            "Пока что это заглушка.",
-            reply_markup=self.keyboard_factory.create_main_menu(),
-            parse_mode='Markdown'
-        )
-    
+
     async def handle_media(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """Обработчик медиафайлов"""
         user_id = update.effective_user.id

@@ -11,9 +11,13 @@ from bot.interfaces import IHandler, ILogger, IStateManager
 class BaseHandler(IHandler):
     """Базовый класс для всех обработчиков команд"""
     
-    def __init__(self, logger: ILogger, state_manager: IStateManager):
+    def __init__(self, logger: ILogger, state_manager: IStateManager,
+                 keyboard_factory=None, service=None):
+        # Единый конструктор: подклассам не нужно дублировать __init__ (dryer).
         self.logger = logger
         self.state_manager = state_manager
+        self.keyboard_factory = keyboard_factory
+        self.service = service
     
     async def handle(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """Базовая реализация обработки"""

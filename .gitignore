@@ -41,3 +41,10 @@ wheels/
 # OS
 .DS_Store
 Thumbs.db
+
+# Артефакты гейтов и покрытия
+htmlcov/
+.coverage
+target/
+.metrics/
+logs/incidents.json
