@@ -63,6 +63,22 @@ def log_activity(user_id, username, action, payload_summary="", response_ref="")
     except Exception as e:
         logger.error(f"Ошибка логирования активности: {e}")
 
+def set_flow_state(user_id, state):
+    """Перевод пользователя в состояние диалога без сброса анти-спам счётчика.
+
+    why: присваивание user_states[user_id] = {...} затирало 'message_times',
+    и следующее сообщение падало с KeyError (диалог умирал после 1 шага).
+    what: точечно меняем 'state'/'data', 'message_times' сохраняем.
+    how proved: tests/test_main_pinned_behavior.py (полные потоки danger/
+    shelter/consultant проходят более 1 сообщения).
+    """
+    entry = user_states.setdefault(
+        user_id, {'state': 'idle', 'data': {}, 'message_times': []}
+    )
+    entry['state'] = state
+    entry['data'] = {}
+
+
 # Функция защиты от спама
 def check_spam_protection(user_id):
     """Проверяет защиту от спама (максимум 10 сообщений в минуту)"""
@@ -296,10 +312,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 return
             elif text == "✏️ Редактировать":
                 # Возвращаемся к началу
-                user_states[user_id] = {
-                    'state': 'danger_description',
-                    'data': {}
-                }
+                set_flow_state(user_id, 'danger_description')
                 await handle_danger_report(update, context)
                 return
             elif text == "❌ Отменить":
@@ -395,10 +408,7 @@ async def handle_danger_report(update: Update, context: ContextTypes.DEFAULT_TYP
     log_activity(user_id, user.username, "danger_report_started")
     
     # Инициализируем состояние пользователя
-    user_states[user_id] = {
-        'state': 'danger_description',
-        'data': {}
-    }
+    set_flow_state(user_id, 'danger_description')
     
     keyboard = [['⬅️ Назад']]
     reply_markup = ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
@@ -739,10 +749,7 @@ async def handle_shelter_finder(update: Update, context: ContextTypes.DEFAULT_TY
     log_activity(user_id, user.username, "shelter_finder_started")
     
     # Инициализируем состояние пользователя
-    user_states[user_id] = {
-        'state': 'shelter_location',
-        'data': {}
-    }
+    set_flow_state(user_id, 'shelter_location')
     
     keyboard = [
         ['📍 Отправить геолокацию'],
@@ -863,10 +870,7 @@ async def handle_safety_consultant(update: Update, context: ContextTypes.DEFAULT
     log_activity(user_id, user.username, "safety_consultant_started")
     
     # Инициализируем состояние пользователя
-    user_states[user_id] = {
-        'state': 'consultant_menu',
-        'data': {}
-    }
+    set_flow_state(user_id, 'consultant_menu')
     
     keyboard = [
         ['📄 Список документов'],
