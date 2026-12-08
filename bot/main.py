@@ -241,17 +241,8 @@ async def handle_location(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     await app.handle_location(update, context)
 
 
-def main():
-    # Получаем токен бота
-    bot_token = os.getenv('BOT_TOKEN')
-    if not bot_token:
-        logger.error("BOT_TOKEN не найден в переменных окружения")
-        return
-
-    # Создаем приложение
-    application = Application.builder().token(bot_token).build()
-
-    # Добавляем обработчики
+def register_handlers(application):
+    """Единая регистрация обработчиков для polling и webhook (SRP: один контракт)."""
     application.add_handler(CommandHandler("start", app.start))
     application.add_handler(CommandHandler("my_history", app.my_history))
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND,
@@ -260,6 +251,22 @@ def main():
                                            app.handle_media))
     application.add_handler(MessageHandler(filters.LOCATION,
                                            app.handle_location))
+    return application
+
+
+def build_application(bot_token):
+    application = Application.builder().token(bot_token).build()
+    return register_handlers(application)
+
+
+def main():
+    # Получаем токен бота
+    bot_token = os.getenv('BOT_TOKEN')
+    if not bot_token:
+        logger.error("BOT_TOKEN не найден в переменных окружения")
+        return
+
+    application = build_application(bot_token)
 
     # Запускаем бота
     logger.info("Запуск бота...")
