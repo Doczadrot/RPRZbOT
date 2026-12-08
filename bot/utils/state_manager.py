@@ -13,6 +13,11 @@ class StateManager(IStateManager):
     def __init__(self):
         self._user_states: Dict[int, Dict[str, Any]] = {}
         self._message_times: Dict[int, list] = {}  # Для защиты от спама
+
+    @property
+    def user_states(self) -> Dict[int, Dict[str, Any]]:
+        """Живой словарь состояний: совместимость со старым bot.main.user_states."""
+        return self._user_states
     
     def get_user_state(self, user_id: int) -> Optional[Dict[str, Any]]:
         """Получить состояние пользователя"""

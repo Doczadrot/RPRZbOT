@@ -11,13 +11,17 @@ from bot.interfaces import IFileManager, ILogger
 class HistoryService:
     """Сервис для работы с историей пользователей"""
     
-    def __init__(self, file_manager: IFileManager, logger: ILogger):
+    def __init__(self, file_manager: IFileManager, logger: ILogger,
+                 activity_file: str = 'logs/activity.csv'):
         self.file_manager = file_manager
         self.logger = logger
+        # Файл истории = файл, в который пишет логгер активности (в прод-запуске
+        # это один и тот же logs/activity.csv; параметр убирает рассинхрон cwd).
+        self.activity_file = activity_file
     
     def get_user_activities(self, user_id: int) -> List[Dict[str, Any]]:
         """Получить активность пользователя"""
-        activity_file = 'logs/activity.csv'
+        activity_file = self.activity_file
         if not self.file_manager.file_exists(activity_file):
             return []
         

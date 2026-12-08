@@ -1,6 +1,7 @@
 """
 Сервис для обработки сообщений об опасности
 """
+import os
 from datetime import datetime
 from typing import Optional
 from telegram import Update
@@ -43,7 +44,9 @@ class DangerReportService:
     async def send_to_admin(self, update: Update, context: ContextTypes.DEFAULT_TYPE, 
                           data: DangerReportData) -> None:
         """Отправить сообщение админу"""
-        admin_chat_id = context.bot_data.get('admin_chat_id')
+        # bot_data (refactored-wiring) или ADMIN_CHAT_ID из env (поведение HEAD)
+        bot_data = getattr(context, 'bot_data', None) or {}
+        admin_chat_id = bot_data.get('admin_chat_id') or os.getenv('ADMIN_CHAT_ID')
         
         if not admin_chat_id or admin_chat_id == 'ADMIN_ID_PLACEHOLDER':
             self.logger.log_activity(

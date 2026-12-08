@@ -53,6 +53,15 @@ class MockContext:
         self.bot.send_video = AsyncMock()
 
 
+def patch_clock(monkeypatch, cls):
+    """Ставит замороженный datetime в тот модуль, который хранит часы
+    (на HEAD — bot.main, после рефакторинга — bot.utils.state_manager)."""
+    import bot.utils.state_manager as sm_mod
+    for mod in (main, sm_mod):
+        if hasattr(mod, 'datetime'):
+            monkeypatch.setattr(mod, 'datetime', cls)
+
+
 def seed_configs(tmp_path):
     """Кладём реальный configs/ репозитория рядом с tmp-cwd: show_shelters
     читает 'configs/data_placeholders.json' относительно cwd."""
@@ -382,7 +391,7 @@ async def test_spam_blocks_eleventh_message_at_frozen_clock(monkeypatch):
         def now(cls, tz=None):
             return frozen
 
-    monkeypatch.setattr(main, "datetime", FrozenDT)
+    patch_clock(monkeypatch, FrozenDT)
     uid = 8001
     reset_user(uid)
     results = [main.check_spam_protection(uid) for _ in range(11)]
@@ -398,7 +407,7 @@ async def test_spam_counter_resets_after_minute(monkeypatch):
         def now(cls, tz=None):
             return current["t"]
 
-    monkeypatch.setattr(main, "datetime", MovingDT)
+    patch_clock(monkeypatch, MovingDT)
     uid = 8002
     reset_user(uid)
     for _ in range(10):
